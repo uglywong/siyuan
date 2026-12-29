@@ -1058,6 +1058,33 @@ func isAssetInlineUnsafe(absPath string) bool {
 	return assetInlineMediaType(absPath) == ""
 }
 
+// assetCacheableExts 可以安全进行浏览器缓存的资源扩展名（图片、音视频与常用文档）。
+// 思源粘贴的图片文件名带时间戳后缀，内容基本不可变，允许较长的私有缓存；
+// HTML/SVG 等可执行类型不缓存，避免内容更新后出现陈旧渲染或脚本风险。
+var assetCacheableExts = map[string]struct{}{
+	".png": {}, ".jpg": {}, ".jpeg": {}, ".gif": {}, ".webp": {}, ".avif": {},
+	".bmp": {}, ".ico": {}, ".tiff": {}, ".heic": {}, ".heif": {},
+	".mp4": {}, ".mov": {}, ".webm": {}, ".mp3": {}, ".wav": {}, ".m4a": {},
+	".pdf": {}, ".doc": {}, ".docx": {}, ".xls": {}, ".xlsx": {}, ".ppt": {}, ".pptx": {},
+}
+
+// addAssetCacheHeader 为不可变类型的资源设置 30 天私有浏览器缓存，
+// 显著加快笔记图片与附件的重复加载。仅在尚未设置 Cache-Control 时生效，
+// 不覆盖上游为非管理员角色设置的 no-store 策略。
+func addAssetCacheHeader(context *gin.Context, absPath string) {
+	if context.Writer.Header().Get("Cache-Control") != "" {
+		return
+	}
+	if context.Query("download") == "true" {
+		return
+	}
+	ext := strings.ToLower(filepath.Ext(absPath))
+	if _, ok := assetCacheableExts[ext]; !ok {
+		return
+	}
+	context.Header("Cache-Control", "private, max-age=2592000")
+}
+
 // secureAssetContentHeaders 统一为资产响应设置安全头：
 // 无条件加 X-Content-Type-Options: nosniff，可执行脚本的类型无条件强制附件下载；
 // absPath 用于判断内容类型，dispositionName 用于 Content-Disposition 文件名（加密笔记本场景为原始文件名）
@@ -1240,6 +1267,7 @@ func serveAssets(ginServer *gin.Engine) {
 
 		// 返回原始文件
 		secureAssetContentHeaders(context, p, p)
+		addAssetCacheHeader(context, p)
 		http.ServeFile(context.Writer, context.Request, p)
 	})
 
