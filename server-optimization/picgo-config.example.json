@@ -1,0 +1,23 @@
+{
+  "picBed": {
+    "uploader": "aliyun",
+    "current": "aliyun",
+    "aliyun": {
+      "accessKeyId": "YOUR_ACCESS_KEY_ID",
+      "accessKeySecret": "YOUR_ACCESS_KEY_SECRET",
+      "bucket": "your-bucket-name",
+      "area": "oss-cn-shanghai",
+      "path": "siyuan/",
+      "customUrl": "",
+      "options": ""
+    }
+  },
+  "picgoPlugins": {},
+  "siyuan": {
+    "waitTimeout": 2,
+    "retryTimes": 5,
+    "autoUpload": true,
+    "replaceLink": true,
+    "txtImageSwitch": false
+  }
+}
